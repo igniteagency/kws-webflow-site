@@ -134,12 +134,13 @@ function restoreImageSizes(img: HTMLImageElement): false {
 function isElementVisibleForSizing(img: HTMLImageElement, win: Window): boolean {
   if (!img.getClientRects().length) return false;
   if (typeof img.checkVisibility === 'function') {
-    // Omit checkOpacity so scroll-fade images (starting at opacity: 0) still receive accurate
-    // sizes before the browser triggers their first lazy load.
-    return img.checkVisibility({ checkVisibilityCSS: true });
+    // Omit checkOpacity and checkVisibilityCSS so GSAP autoAlpha:0 / scroll-fade images
+    // (opacity:0 + visibility:hidden, with intact layout boxes) keep accurate sizes instead
+    // of reverting to 100vw and triggering a duplicate full-res download.
+    return img.checkVisibility();
   }
   const style = win.getComputedStyle?.(img);
-  if (style && (style.display === 'none' || style.visibility === 'hidden')) return false;
+  if (style && style.display === 'none') return false;
   return true;
 }
 
@@ -175,8 +176,7 @@ function prepareImageUpdate(
     img.getAttribute('loading') !== 'lazy' ||
     !valid ||
     !dimensions ||
-    img.closest('dialog, [hidden], [aria-hidden="true"], [data-lightbox-image-list]') ||
-    !isElementVisibleForSizing(img, win)
+    img.closest('dialog, [hidden], [aria-hidden="true"], [data-lightbox-image-list]')
   )
     return () => restoreImageSizes(img);
 
@@ -190,6 +190,10 @@ function prepareImageUpdate(
       return () => restoreImageSizes(img);
   }
 
+  // If transiently unlaid-out (e.g. display:none tab/drawer), keep existing sizes rather than
+  // reverting to 100vw and triggering a duplicate full-res download on re-entry.
+  if (!isElementVisibleForSizing(img, win)) return () => false;
+
   const bounds = img.getBoundingClientRect();
   const computedFit = win.getComputedStyle?.(img)?.objectFit || 'cover';
   const objectFit = computedFit === 'contain' ? 'contain' : 'cover';
@@ -202,7 +206,7 @@ function prepareImageUpdate(
     getRoleZoom(img),
     objectFit
   );
-  if (width === null) return () => restoreImageSizes(img);
+  if (width === null) return () => false;
   const sizes = `${width}px`;
   if (img.getAttribute('sizes') === sizes) return () => true;
 

@@ -149,4 +149,37 @@ describe('responsive-delivery', () => {
     expect(updateImageSizes(logo.img, cfg, KWS_ASSET_DIMENSIONS, logo.win)).toBe(true);
     expect(parseInt(logo.attrs.get('sizes')!, 10)).toBeLessThanOrEqual(77);
   });
+
+  it('keeps accurate sizes across GSAP autoAlpha:0 (visibility:hidden) and transient display:none', () => {
+    const cfg: DeliveryConfig = { enabled: true, siteId: KWS_SITE_ID };
+    const srcset =
+      'https://cdn.prod.website-files.com/6667ea89d7a7ebd13f0823f6/668d5b170d6d267a2b3b86ff_students-in-garden-p-500.webp 500w, https://cdn.prod.website-files.com/6667ea89d7a7ebd13f0823f6/668d5b170d6d267a2b3b86ff_students-in-garden.webp 1920w';
+    const src =
+      'https://cdn.prod.website-files.com/6667ea89d7a7ebd13f0823f6/668d5b170d6d267a2b3b86ff_students-in-garden.webp';
+
+    const card = makeFakeImg({ cls: 'team_card-image', src, srcset, sizes: '100vw', loading: 'lazy', w: 401, h: 401 });
+    // Simulate checkVisibility respecting checkVisibilityCSS:true returning false under visibility:hidden
+    let cssVisibilityHidden = false;
+    let displayNone = false;
+    card.img.checkVisibility = (opts?: { checkVisibilityCSS?: boolean }) => {
+      if (displayNone) return false;
+      if (opts?.checkVisibilityCSS && cssVisibilityHidden) return false;
+      return true;
+    };
+    card.img.getClientRects = () => (displayNone ? [] : [{}]);
+
+    expect(updateImageSizes(card.img, cfg, KWS_ASSET_DIMENSIONS, card.win)).toBe(true);
+    const measured = card.attrs.get('sizes');
+    expect(measured).not.toBe('100vw');
+
+    // GSAP autoAlpha:0 sets visibility:hidden while preserving layout box
+    cssVisibilityHidden = true;
+    expect(updateImageSizes(card.img, cfg, KWS_ASSET_DIMENSIONS, card.win)).toBe(true);
+    expect(card.attrs.get('sizes')).toBe(measured);
+
+    // Transient display:none does not revert an already-measured image back to 100vw
+    displayNone = true;
+    expect(updateImageSizes(card.img, cfg, KWS_ASSET_DIMENSIONS, card.win)).toBe(false);
+    expect(card.attrs.get('sizes')).toBe(measured);
+  });
 });
