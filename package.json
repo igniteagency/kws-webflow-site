@@ -18,7 +18,7 @@
     "@typescript-eslint/eslint-plugin": "^7.18.0",
     "@typescript-eslint/parser": "^7.18.0",
     "cross-env": "^7.0.3",
-    "esbuild": "^0.20.2",
+    "esbuild": "^0.28.2",
     "eslint": "^9.21.0",
     "eslint-config-prettier": "^9.1.0",
     "eslint-plugin-prettier": "^5.2.3",
@@ -35,6 +35,6 @@
     "countup.js": "^2.8.0",
     "gsap": "^3.12.7",
     "js-cookie": "^3.0.5",
-    "swiper": "^11.2.5"
+    "swiper": "^12.2.0"
   }
 }
