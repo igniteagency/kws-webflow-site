@@ -4,6 +4,11 @@ import path from 'path';
 
 const DEV_BUILD_PATH = './localhost';
 const PROD_BUILD_PATH = './dist';
+const DEV_CORS_ORIGINS = [
+  'https://www.kws.nsw.edu.au',
+  'https://kws.nsw.edu.au',
+  'https://kinross-wolaroi-school.webflow.io',
+];
 const production = process.env.NODE_ENV === 'production';
 
 const BUILD_DIRECTORY = !production ? DEV_BUILD_PATH : PROD_BUILD_PATH;
@@ -49,6 +54,9 @@ if (!production) {
   let { port } = await ctx.serve({
     servedir: BUILD_DIRECTORY,
     port: 3000,
+    cors: {
+      origin: DEV_CORS_ORIGINS,
+    },
   });
 
   console.log(`Serving at http://localhost:${port}`);
