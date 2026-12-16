@@ -43,6 +43,7 @@ function initNewsSlider() {
       navigation: {
         nextEl: '.swiper-button-next',
         prevEl: '.swiper-button-prev',
+        addIcons: false,
       },
     });
   } catch (e) {
